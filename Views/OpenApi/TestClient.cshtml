@@ -1,0 +1,97 @@
+﻿@{
+    ViewBag.Title = "API Key 模擬測試";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>廠商開發測試工具 - API Key</title>
+    <script src="~/Scripts/jquery-3.7.0.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', sans-serif; background: #e9ecef; padding: 20px; }
+        .simulator-box {
+            background: #2d2d2d; color: #fff; padding: 25px; border-radius: 8px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3); max-width: 700px; margin: 0 auto;
+        }
+        h2 { border-bottom: 2px solid #555; padding-bottom: 10px; color: #4CAF50; }
+        .control-group { margin-bottom: 20px; }
+        label { display: block; margin-bottom: 8px; color: #aaa; font-size: 14px; }
+        input[type="text"] {
+            width: 100%; padding: 10px; background: #3d3d3d; border: 1px solid #555;
+            color: #fff; font-family: monospace; border-radius: 4px; box-sizing: border-box;
+        }
+        button {
+            background: #007bff; color: white; border: none; padding: 12px 25px;
+            cursor: pointer; border-radius: 4px; font-weight: bold; width: 100%;
+            transition: 0.2s;
+        }
+        button:hover { background: #0056b3; }
+        #response-area {
+            background: #000; color: #0f0; padding: 15px; border-radius: 4px;
+            margin-top: 20px; font-family: 'Consolas', monospace; min-height: 100px;
+            white-space: pre-wrap; word-break: break-all;
+        }
+        .status-badge { display: inline-block; padding: 5px 10px; border-radius: 4px; font-size: 12px; margin-bottom: 5px;}
+        .status-200 { background: #198754; color: white; }
+        .status-401 { background: #dc3545; color: white; }
+        .note { font-size: 12px; color: #888; margin-top: 10px; line-height: 1.5; }
+    </style>
+</head>
+<body>
+
+    <div class="simulator-box">
+        <h2>🛠️ 廠商 API 模擬器</h2>
+        <p style="color:#ccc; font-size:14px;">此頁面透過 JavaScript 模擬外部程式（Postman/Python/Java）的呼叫行為。</p>
+
+        <div class="control-group">
+            <label>目標 URL (API Endpoint)</label>
+            <input type="text" value="/OpenApi/Products" disabled style="color:#888;" />
+        </div>
+
+        <div class="control-group">
+            <label>API Key (Header: X-Api-Key)</label>
+            <input type="text" id="apiKeyInput" value="MySecretKey123" placeholder="請輸入 API Key..." />
+        </div>
+
+        <button onclick="simulateCall()">發送請求 (Send Request)</button>
+
+        <div id="response-area">準備就緒... 請點擊發送。</div>
+        
+        <div class="note">
+            ℹ️ <strong>原理說明：</strong><br>
+            當我們點擊按鈕時，JS 會發送一個 AJAX 請求，將上面的 Key 放入 <code>headers</code> 中。<br>
+            這與瀏覽器一般的「網址列輸入」不同（網址列輸入無法自訂 Header）。
+        </div>
+    </div>
+
+    <script>
+        function simulateCall() {
+            var key = $('#apiKeyInput').val();
+            var output = $('#response-area');
+            
+            output.text("正在連線至 API...");
+
+            $.ajax({
+                url: '/OpenApi/Products',
+                type: 'GET', // 廠商模式通常支援 GET 查詢
+                headers: {
+                    // 這就是核心！模擬廠商在程式碼中加入 Header
+                    "X-Api-Key": key
+                },
+                success: function(data, status, xhr) {
+                    var jsonStr = JSON.stringify(data, null, 2);
+                    var html = '<div class="status-badge status-200">HTTP 200 OK</div>\n' + jsonStr;
+                    output.html(html);
+                },
+                error: function(xhr) {
+                    var html = '<div class="status-badge status-' + xhr.status + '">HTTP ' + xhr.status + ' ' + xhr.statusText + '</div>\n';
+                    html += xhr.responseText || "(無詳細錯誤訊息)";
+                    output.html(html);
+                }
+            });
+        }
+    </script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+# Visual Studio 2019
+.vs/
+
+# Build results
+[Bb]in/
+[Oo]bj/
+
+# NuGet Packages
+*.nupkg
+packages/
+
+# User-specific files
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# Other
+Thumbs.db
+.DS_Store

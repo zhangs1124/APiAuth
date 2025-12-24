@@ -1,0 +1,129 @@
+﻿    ViewBag.Title = "API 安全測試";
+}
+
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>@ViewBag.Title - 第四、五階段</title>
+    <script src="~/Scripts/jquery-3.7.0.min.js"></script>
+    <style>
+        body { font-family: sans-serif; background: #eaeff2; padding: 20px; }
+        .card { background: white; padding: 30px; border-radius: 12px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); max-width: 800px; margin: 0 auto; }
+        .token-info { background: #f8f9fa; border: 1px solid #dee2e6; padding: 15px; border-radius: 8px; margin-bottom: 25px; }
+        .token-value { color: #d63384; word-break: break-all; font-family: monospace; font-size: 13px; }
+        .btn-group { display: flex; gap: 10px; margin-bottom: 20px; }
+        button { padding: 12px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 600; transition: 0.2s; }
+        .btn-fetch { background: #17a2b8; color: white; }
+        .btn-ajax { background: #007bff; color: white; }
+        button:hover { opacity: 0.9; transform: translateY(-1px); }
+        #result-panel { background: #212529; color: #f8f9fa; padding: 20px; border-radius: 8px; min-height: 150px; overflow: auto; }
+        pre { margin: 0; font-size: 13px; }
+        .alert { padding: 10px; border-radius: 4px; border-left: 5px solid; margin-bottom: 15px; font-size: 14px; }
+        .alert-success { background: #d4edda; border-color: #28a745; color: #155724; }
+        .alert-danger { background: #f8d7da; border-color: #dc3545; color: #721c24; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h2>🚀 安全 API 實戰演示</h2>
+        <p>此頁面展示如何正確呼叫受 <code>[Authorize]</code> 與 <code>[ValidateAntiForgeryToken]</code> 保護的 API。</p>
+
+        <!-- 伺服器在此產生隱藏的 Token 欄位 -->
+        <div class="token-info">
+            <strong>伺服器產生的 CSRF Token (從隱藏欄位讀取):</strong><br />
+            @Html.AntiForgeryToken()
+            <div id="display-token" class="token-value">正在讀取...</div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn-fetch" onclick="callApiWithFetch()">使用 Fetch API 呼叫</button>
+            <button class="btn-ajax" onclick="callApiWithAjax()">使用 jQuery $.ajax 呼叫</button>
+            <button style="background:#6c757d; color:white;" onclick="window.location.reload()">重新整理</button>
+        </div>
+
+        <div id="status-msg"></div>
+
+        <h4>API 回應結果：</h4>
+        <div id="result-panel">
+            <pre id="json-output">等待請求中...</pre>
+        </div>
+    </div>
+
+    <script>
+        $(document).ready(function() {
+            // 頁面加載後，展示隱藏欄位中的 Token (教學用)
+            var token = $('input[name="__RequestVerificationToken"]').val();
+            $('#display-token').text(token);
+        });
+
+        // 📝 安全實作 1：使用傳統 Fetch API
+        async function callApiWithFetch() {
+            showStatus('Fetch 請求中...', '');
+            
+            // 重要：從隱藏欄位取得 Token
+            const token = document.querySelector('input[name="__RequestVerificationToken"]').value;
+
+            try {
+                const response = await fetch('/Data/Fetch', {
+                    method: 'POST',
+                    headers: {
+                        // 重點：放入自訂 Header
+                        'RequestVerificationToken': token,
+                        'Content-Type': 'application/json'
+                    },
+                    // 重要：告訴瀏覽器要帶上登入 Cookie
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    renderResult(data);
+                    showStatus('✅ Fetch 呼叫成功！', 'success');
+                } else {
+                    showStatus('❌ Fetch 呼叫失敗，請檢查 F12 控制台', 'danger');
+                    renderResult({ Error: response.status, Text: response.statusText });
+                }
+            } catch (err) {
+                showStatus('❌ 發生錯誤: ' + err, 'danger');
+            }
+        }
+
+        // 📝 安全實作 2：使用 jQuery $.ajax
+        function callApiWithAjax() {
+            showStatus('jQuery 請求中...', '');
+
+            // 重要：從隱藏欄位取得 Token
+            var token = $('input[name="__RequestVerificationToken"]').val();
+
+            $.ajax({
+                url: '/Data/Fetch',
+                type: 'POST',
+                headers: {
+                    // 重點：放入自訂 Header
+                    'RequestVerificationToken': token
+                },
+                // jQuery 預設會帶 Cookie (xhrFields: { withCredentials: true })
+                success: function(data) {
+                    renderResult(data);
+                    showStatus('✅ jQuery 呼叫成功！', 'success');
+                },
+                error: function(xhr) {
+                    showStatus('❌ jQuery 呼叫失敗 (' + xhr.status + ')', 'danger');
+                    renderResult(xhr.responseText || '無回應內容');
+                }
+            });
+        }
+
+        function renderResult(data) {
+            $('#json-output').text(JSON.stringify(data, null, 2));
+        }
+
+        function showStatus(msg, type) {
+            const el = $('#status-msg');
+            el.html('<div class="alert alert-' + type + '">' + msg + '</div>');
+        }
+    </script>
+</body>
+</html>
